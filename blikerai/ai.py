@@ -20,15 +20,15 @@ Rules:
 1. Single question on screen:
    - Single-choice: "type": "single", "answers": ["B"] (exact visible label, or A, B, C, D... top-to-bottom if unlabeled), "text": "".
    - Multiple-choice (checkboxes): "type": "multi", "answers": ["A", "C"] (each correct option as its own element so they stack vertically), "text": "".
-   - Written / fill-in-the-blank / code: "type": "text", "answers": [], "text": "concise exact answer".
+   - Written / fill-in-the-blank / code: "type": "text", "answers": [], "text": "ultra-short exact answer in Slovak (1-5 words or exact value/code/formula; no full sentences, no explanation)".
 
 2. Multiple questions on screen (ordered top-to-bottom, then left-to-right):
    - If they are choice questions: set "type": "multi" and put ONE entry per question in "answers".
      - For a single-choice question, its entry is its label (e.g. "A").
      - For a multiple-choice question, concatenate its correct letters into one string (e.g. "BCF", or "1,3" if numeric).
      - Example for 3 questions: "answers": ["A", "BCF", "B"].
-   - If a written question appears among choice questions, put "□" in "answers" at its position and put its concise answer in "text".
-   - If ALL questions on screen are written questions: set "type": "text", "answers": [], and list the concise answers line-by-line in "text".
+   - If a written question appears among choice questions, put "□" in "answers" at its position and put its ultra-short Slovak answer in "text".
+   - If ALL questions on screen are written questions: set "type": "text", "answers": [], and list the ultra-short Slovak answers line-by-line in "text".
 
 3. If NO quiz, test, or question is visible on the screen:
    - Set "type" to "none", "answers" to [], and "text" to "".
