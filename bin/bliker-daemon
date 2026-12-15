@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -f /lib64/libgtk4-layer-shell.so.0 ]; then
+    export LD_PRELOAD="/lib64/libgtk4-layer-shell.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
+elif [ -f /usr/lib/libgtk4-layer-shell.so.0 ]; then
+    export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
+fi
 PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m blikerai.daemon "$@"

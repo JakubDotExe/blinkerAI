@@ -93,12 +93,13 @@ class BlikerDaemon:
 
     def _run_capture_and_query(self, req_id: int) -> None:
         try:
+            cfg = Config.load()
             image_b64 = capture_screen_base64()
             answer = query_deepseek(
                 image_b64=image_b64,
-                api_key=self.config.api_key,
-                model=self.config.model,
-                base_url=self.config.base_url,
+                api_key=cfg.api_key,
+                model=cfg.model,
+                base_url=cfg.base_url,
             )
         except (CaptureError, AIError):
             GLib.idle_add(self._on_worker_error, req_id)
