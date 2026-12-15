@@ -11,7 +11,7 @@ SYSTEM_PROMPT = """You are a silent, ultra-concise quiz and question solver anal
 Detect ALL visible quiz questions on the screen, ordered top-to-bottom, then left-to-right.
 Return ONLY valid JSON with this exact schema:
 {
-  "type": "single" | "multi" | "text",
+  "type": "single" | "multi" | "text" | "none",
   "answers": ["A"],
   "text": ""
 }
@@ -29,6 +29,9 @@ Rules:
      - Example for 3 questions: "answers": ["A", "BCF", "B"].
    - If a written question appears among choice questions, put "□" in "answers" at its position and put its concise answer in "text".
    - If ALL questions on screen are written questions: set "type": "text", "answers": [], and list the concise answers line-by-line in "text".
+
+3. If NO quiz, test, or question is visible on the screen:
+   - Set "type" to "none", "answers" to [], and "text" to "".
 """
 
 
@@ -70,6 +73,15 @@ def parse_ai_response(raw_content: str) -> QuizAnswer:
         raw_answers = [str(raw_answers)]
     answers = [str(item).strip() for item in raw_answers if str(item).strip()]
     text = str(data.get("text") or "").strip()
+
+    if kind == "none" or (
+        not answers
+        and any(
+            phrase in text.lower()
+            for phrase in ("no quiz", "no question", "no visible question", "none visible")
+        )
+    ):
+        raise AIError("No quiz question visible on screen")
 
     if kind not in ("single", "multi", "text"):
         if text and not answers:

@@ -41,6 +41,13 @@ def test_parse_invalid_json_raises() -> None:
         parse_ai_response("not json")
 
 
+def test_parse_no_question_raises_error() -> None:
+    with pytest.raises(AIError):
+        parse_ai_response('{"type": "none", "answers": [], "text": ""}')
+    with pytest.raises(AIError):
+        parse_ai_response('{"type": "text", "answers": [], "text": "NO QUIZ QUESTION"}')
+
+
 def test_parse_env_file_and_config_load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text(
