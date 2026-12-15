@@ -22,6 +22,13 @@ def test_parse_multi_choice_with_markdown_fences() -> None:
     assert ans.answers == ["A", "C"]
 
 
+def test_parse_multiple_questions_batch() -> None:
+    raw = '{"type": "multi", "answers": ["A", "BCF", "B"], "text": ""}'
+    ans = parse_ai_response(raw)
+    assert ans.kind == "multi"
+    assert ans.answers == ["A", "BCF", "B"]
+
+
 def test_parse_text_answer() -> None:
     ans = parse_ai_response('{"type": "text", "answers": [], "text": "O(n log n)"}')
     assert ans.kind == "text"

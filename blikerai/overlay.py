@@ -206,7 +206,7 @@ class OverlayUI:
             if not state.popup_open:
                 self._schedule_hide(answer_sec, on_timeout)
 
-        if state.popup_open and state.mode == IndicatorMode.ANSWER_TEXT:
+        if state.popup_open and state.text_answer:
             self._popup_label.set_text(state.text_answer)
             self._popup_win.set_visible(True)
         else:

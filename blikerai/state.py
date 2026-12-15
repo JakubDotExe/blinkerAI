@@ -67,7 +67,7 @@ class BlikerState:
             self.mode = IndicatorMode.ANSWER_TEXT
         else:
             self.answers = answers
-            self.text_answer = ""
+            self.text_answer = text
             self.mode = IndicatorMode.ANSWER_LABELS
         return True
 
@@ -83,7 +83,7 @@ class BlikerState:
 
     def toggle_popup(self) -> bool | None:
         """Toggle the written-answer popup. Returns new popup state or None if unavailable."""
-        if not self.armed or self.mode != IndicatorMode.ANSWER_TEXT or not self.text_answer:
+        if not self.armed or self.mode not in (IndicatorMode.ANSWER_TEXT, IndicatorMode.ANSWER_LABELS) or not self.text_answer:
             return None
         self.popup_open = not self.popup_open
         return self.popup_open
