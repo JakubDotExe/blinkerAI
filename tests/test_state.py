@@ -1,0 +1,74 @@
+"""Unit tests for BlikerState transitions and popup gating."""
+
+from blikerai.state import BlikerState, IndicatorMode
+
+
+def test_toggle_armed_transitions_and_resets_popup() -> None:
+    st = BlikerState()
+    assert not st.armed
+    assert st.mode == IndicatorMode.HIDDEN
+
+    mode = st.toggle_armed()
+    assert st.armed is True
+    assert mode == IndicatorMode.FLASH_ARMED
+
+    req_id = st.start_capture()
+    assert req_id is not None
+    assert st.apply_answer(req_id, "text", [], "42") is True
+    assert st.toggle_popup() is True
+    assert st.popup_open is True
+
+    # Disarming closes popup and resets answers
+    mode = st.toggle_armed()
+    assert st.armed is False
+    assert mode == IndicatorMode.FLASH_DISARMED
+    assert st.popup_open is False
+    assert st.text_answer == ""
+
+
+def test_capture_and_popup_ignored_when_disarmed() -> None:
+    st = BlikerState()
+    assert st.start_capture() is None
+    assert st.toggle_popup() is None
+
+
+def test_popup_only_allowed_for_written_answer() -> None:
+    st = BlikerState()
+    st.toggle_armed()
+    req_id = st.start_capture()
+    assert req_id is not None
+
+    st.apply_answer(req_id, "single", ["B"], "")
+    assert st.mode == IndicatorMode.ANSWER_LABELS
+    assert st.toggle_popup() is None
+
+    req_id2 = st.start_capture()
+    assert req_id2 is not None
+    st.apply_answer(req_id2, "multi", ["A", "C"], "")
+    assert st.answers == ["A", "C"]
+    assert st.toggle_popup() is None
+
+
+def test_stale_request_is_ignored() -> None:
+    st = BlikerState()
+    st.toggle_armed()
+    req1 = st.start_capture()
+    req2 = st.start_capture()
+    assert req1 is not None and req2 is not None and req2 > req1
+
+    assert st.apply_answer(req1, "single", ["A"], "") is False
+    assert st.mode == IndicatorMode.LOADING
+
+    assert st.apply_answer(req2, "single", ["D"], "") is True
+    assert st.answers == ["D"]
+    assert st.mode == IndicatorMode.ANSWER_LABELS
+
+
+def test_error_state_on_current_request() -> None:
+    st = BlikerState()
+    st.toggle_armed()
+    req1 = st.start_capture()
+    assert req1 is not None
+    assert st.apply_error(req1) is True
+    assert st.mode == IndicatorMode.ERROR
+    assert st.toggle_popup() is None
