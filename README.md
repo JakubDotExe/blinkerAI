@@ -16,7 +16,7 @@ Silent, minimal Wayland/Hyprland AI quiz assistant powered by DeepSeek Vision (`
 
 ## Configuration
 
-Store your DeepSeek API key outside the repository in `~/.config/blikerai/.env`:
+Store your DeepSeek API key in `.env` in the repository root (already listed in `.gitignore` so it is never committed):
 
 ```env
 DEEPSEEK_API_KEY=sk-your-key-here

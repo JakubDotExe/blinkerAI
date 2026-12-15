@@ -6,6 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+REPO_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 DEFAULT_ENV_PATH = Path.home() / ".config" / "blikerai" / ".env"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 DEFAULT_MODEL = "deepseek-flash"
@@ -51,8 +52,12 @@ class Config:
 
     @classmethod
     def load(cls, env_path: Path | None = None) -> Config:
-        """Load configuration from ~/.config/blikerai/.env and process environment."""
-        file_vals = parse_env_file(env_path or DEFAULT_ENV_PATH)
+        """Load configuration from repo .env, ~/.config/blikerai/.env, and process environment."""
+        if env_path is not None:
+            file_vals = parse_env_file(env_path)
+        else:
+            file_vals = parse_env_file(DEFAULT_ENV_PATH)
+            file_vals.update(parse_env_file(REPO_ENV_PATH))
 
         def get(name: str, default: str = "") -> str:
             return os.environ.get(name) or file_vals.get(name) or default
