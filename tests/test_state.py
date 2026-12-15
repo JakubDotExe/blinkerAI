@@ -32,21 +32,44 @@ def test_capture_and_popup_ignored_when_disarmed() -> None:
     assert st.toggle_popup() is None
 
 
-def test_popup_only_allowed_for_written_answer() -> None:
+def test_recall_last_answers_after_timeout() -> None:
     st = BlikerState()
     st.toggle_armed()
     req_id = st.start_capture()
     assert req_id is not None
 
-    st.apply_answer(req_id, "single", ["B"], "")
+    st.apply_answer(req_id, "multi", ["A", "BCF"], "")
     assert st.mode == IndicatorMode.ANSWER_LABELS
-    assert st.toggle_popup() is None
 
-    req_id2 = st.start_capture()
-    assert req_id2 is not None
-    st.apply_answer(req_id2, "multi", ["A", "C"], "")
-    assert st.answers == ["A", "C"]
-    assert st.toggle_popup() is None
+    # Simulate 10s auto-hide
+    st.clear_indicator()
+    assert st.mode == IndicatorMode.HIDDEN
+    assert st.answers == []
+
+    # Super+Ctrl+P recalls the last answers
+    assert st.toggle_popup() is True
+    assert st.mode == IndicatorMode.ANSWER_LABELS
+    assert st.answers == ["A", "BCF"]
+
+    # Pressing again hides them
+    assert st.toggle_popup() is False
+    assert st.mode == IndicatorMode.HIDDEN
+
+
+def test_recall_written_popup_after_timeout() -> None:
+    st = BlikerState()
+    st.toggle_armed()
+    req_id = st.start_capture()
+    assert req_id is not None
+
+    st.apply_answer(req_id, "text", [], "O(n log n)")
+    st.clear_indicator()
+    assert st.mode == IndicatorMode.HIDDEN
+
+    assert st.toggle_popup() is True
+    assert st.mode == IndicatorMode.ANSWER_TEXT
+    assert st.popup_open is True
+    assert st.text_answer == "O(n log n)"
 
 
 def test_stale_request_is_ignored() -> None:

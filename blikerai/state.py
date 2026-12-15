@@ -28,6 +28,9 @@ class BlikerState:
     text_answer: str = ""
     popup_open: bool = False
     request_id: int = 0
+    last_kind: str = ""
+    last_answers: list[str] = field(default_factory=list)
+    last_text: str = ""
 
     def toggle_armed(self) -> IndicatorMode:
         """Toggle armed/disarmed state and reset any active indicator or popup."""
@@ -35,6 +38,9 @@ class BlikerState:
         self.answers = []
         self.text_answer = ""
         self.popup_open = False
+        self.last_kind = ""
+        self.last_answers = []
+        self.last_text = ""
 
         if not self.armed:
             self.armed = True
@@ -61,12 +67,16 @@ class BlikerState:
             return False
 
         self.popup_open = False
+        self.last_kind = kind
+        self.last_answers = list(answers)
+        self.last_text = text
+
         if kind == "text":
             self.answers = []
             self.text_answer = text
             self.mode = IndicatorMode.ANSWER_TEXT
         else:
-            self.answers = answers
+            self.answers = list(answers)
             self.text_answer = text
             self.mode = IndicatorMode.ANSWER_LABELS
         return True
@@ -82,11 +92,30 @@ class BlikerState:
         return True
 
     def toggle_popup(self) -> bool | None:
-        """Toggle the written-answer popup. Returns new popup state or None if unavailable."""
-        if not self.armed or self.mode not in (IndicatorMode.ANSWER_TEXT, IndicatorMode.ANSWER_LABELS) or not self.text_answer:
+        """Recall the last answer (or toggle written-answer popup). Returns new visibility or None."""
+        if not self.armed or self.mode == IndicatorMode.LOADING or not self.last_kind:
             return None
-        self.popup_open = not self.popup_open
-        return self.popup_open
+
+        if self.last_text:
+            if self.mode == IndicatorMode.HIDDEN:
+                self.mode = IndicatorMode.ANSWER_TEXT if self.last_kind == "text" else IndicatorMode.ANSWER_LABELS
+                self.answers = list(self.last_answers)
+                self.text_answer = self.last_text
+                self.popup_open = True
+            else:
+                self.popup_open = not self.popup_open
+            return self.popup_open
+
+        if self.mode == IndicatorMode.ANSWER_LABELS:
+            self.mode = IndicatorMode.HIDDEN
+            self.answers = []
+            return False
+
+        self.mode = IndicatorMode.ANSWER_LABELS
+        self.answers = list(self.last_answers)
+        self.text_answer = ""
+        self.popup_open = False
+        return True
 
     def clear_indicator(self) -> None:
         """Hide indicator after a timeout (keeps popup if open unless disarmed)."""
