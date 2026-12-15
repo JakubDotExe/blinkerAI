@@ -1,4 +1,4 @@
-"""Background daemon for BlikerAI listening on a Unix domain socket."""
+"""Background daemon for blinkerAI listening on a Unix domain socket."""
 
 from __future__ import annotations
 
@@ -13,21 +13,21 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
 
-from blikerai.ai import AIError, query_deepseek
-from blikerai.capture import CaptureError, capture_screen_base64
-from blikerai.config import Config
-from blikerai.overlay import OverlayUI
-from blikerai.state import BlikerState
+from blinkerai.ai import AIError, query_deepseek
+from blinkerai.capture import CaptureError, capture_screen_base64
+from blinkerai.config import Config
+from blinkerai.overlay import OverlayUI
+from blinkerai.state import BlinkerState
 
 
-class BlikerDaemon:
+class BlinkerDaemon:
     """Coordinates Unix socket IPC, screenshot/AI worker threads, and GTK overlay."""
 
     def __init__(self, config: Config) -> None:
         self.config = config
-        self.state = BlikerState()
+        self.state = BlinkerState()
         self.app = Gtk.Application(
-            application_id="dev.jakubdotexe.BlikerAI",
+            application_id="dev.jakubdotexe.blinkerAI",
             flags=Gio.ApplicationFlags.NON_UNIQUE,
         )
         self.app.connect("activate", self._on_activate)
@@ -183,7 +183,7 @@ class BlikerDaemon:
 
 def main() -> int:
     config = Config.load()
-    daemon = BlikerDaemon(config)
+    daemon = BlinkerDaemon(config)
     return daemon.run()
 
 

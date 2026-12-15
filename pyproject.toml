@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "blikerai"
+name = "blinkerai"
 version = "0.1.0"
 description = "Silent Wayland/Hyprland AI quiz assistant with minimal layer-shell overlay"
 readme = "README.md"
@@ -13,8 +13,8 @@ dependencies = [
 ]
 
 [project.scripts]
-bliker-daemon = "blikerai.daemon:main"
-bliker-ctl = "blikerai.ctl:main"
+blinker-daemon = "blinkerai.daemon:main"
+blinker-ctl = "blinkerai.ctl:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

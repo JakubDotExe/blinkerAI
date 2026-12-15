@@ -1,4 +1,4 @@
-# BlikerAI
+# blinkerAI
 
 Silent, minimal Wayland/Hyprland AI quiz assistant powered by DeepSeek Vision (`deepseek-flash`), `dms screenshot`, and a click-through GTK4 `gtk4-layer-shell` overlay.
 
@@ -21,8 +21,8 @@ Store your DeepSeek API key in `.env` in the repository root (already listed in 
 ```env
 DEEPSEEK_API_KEY=sk-your-key-here
 # Optional overrides:
-# BLIKERAI_MODEL=deepseek-flash
-# BLIKERAI_BASE_URL=https://api.deepseek.com
+# BLINKERAI_MODEL=deepseek-flash
+# BLINKERAI_BASE_URL=https://api.deepseek.com
 ```
 
 ## Dependencies

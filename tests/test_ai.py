@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from blikerai.ai import AIError, parse_ai_response
-from blikerai.config import Config, parse_env_file
+from blinkerai.ai import AIError, parse_ai_response
+from blinkerai.config import Config, parse_env_file
 
 
 def test_parse_single_choice() -> None:
@@ -51,11 +51,11 @@ def test_parse_no_question_raises_error() -> None:
 def test_parse_env_file_and_config_load(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text(
-        '# comment\nDEEPSEEK_API_KEY="sk-test-123"\nBLIKERAI_MODEL=deepseek-flash\n',
+        '# comment\nDEEPSEEK_API_KEY="sk-test-123"\nBLINKERAI_MODEL=deepseek-flash\n',
         encoding="utf-8",
     )
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.delenv("BLIKERAI_MODEL", raising=False)
+    monkeypatch.delenv("BLINKERAI_MODEL", raising=False)
 
     parsed = parse_env_file(env_file)
     assert parsed["DEEPSEEK_API_KEY"] == "sk-test-123"

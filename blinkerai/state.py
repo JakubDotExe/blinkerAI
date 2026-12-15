@@ -1,4 +1,4 @@
-"""Pure state machine for BlikerAI."""
+"""Pure state machine for blinkerAI."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class IndicatorMode(Enum):
 
 
 @dataclass
-class BlikerState:
+class BlinkerState:
     """Tracks armed state, active indicator, written-answer popup, and request generation."""
 
     armed: bool = False

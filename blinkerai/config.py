@@ -1,4 +1,4 @@
-"""Configuration loading for BlikerAI."""
+"""Configuration loading for blinkerAI."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
-DEFAULT_ENV_PATH = Path.home() / ".config" / "blikerai" / ".env"
+DEFAULT_ENV_PATH = Path.home() / ".config" / "blinkerai" / ".env"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 DEFAULT_MODEL = "deepseek-flash"
 
@@ -34,13 +34,13 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 def default_socket_path() -> Path:
     """Return the runtime Unix socket path for daemon IPC."""
-    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/blikerai-{os.getuid()}"
-    return Path(runtime_dir) / "blikerai.sock"
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/blinkerai-{os.getuid()}"
+    return Path(runtime_dir) / "blinkerai.sock"
 
 
 @dataclass(frozen=True)
 class Config:
-    """Runtime configuration for BlikerAI."""
+    """Runtime configuration for blinkerAI."""
 
     api_key: str
     model: str = DEFAULT_MODEL
@@ -52,7 +52,7 @@ class Config:
 
     @classmethod
     def load(cls, env_path: Path | None = None) -> Config:
-        """Load configuration from repo .env, ~/.config/blikerai/.env, and process environment."""
+        """Load configuration from repo .env, ~/.config/blinkerai/.env, and process environment."""
         if env_path is not None:
             file_vals = parse_env_file(env_path)
         else:
@@ -62,10 +62,10 @@ class Config:
         def get(name: str, default: str = "") -> str:
             return os.environ.get(name) or file_vals.get(name) or default
 
-        sock_override = get("BLIKERAI_SOCKET")
+        sock_override = get("BLINKERAI_SOCKET")
         return cls(
             api_key=get("DEEPSEEK_API_KEY"),
-            model=get("BLIKERAI_MODEL", DEFAULT_MODEL),
-            base_url=get("BLIKERAI_BASE_URL", DEFAULT_BASE_URL).rstrip("/"),
+            model=get("BLINKERAI_MODEL", DEFAULT_MODEL),
+            base_url=get("BLINKERAI_BASE_URL", DEFAULT_BASE_URL).rstrip("/"),
             socket_path=Path(sock_override) if sock_override else default_socket_path(),
         )

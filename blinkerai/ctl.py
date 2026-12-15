@@ -1,4 +1,4 @@
-"""Lightweight CLI client to send commands to the BlikerAI daemon."""
+"""Lightweight CLI client to send commands to the blinkerAI daemon."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import sys
 import time
 from pathlib import Path
 
-from blikerai.config import Config
+from blinkerai.config import Config
 
 
 def _ensure_daemon_running(sock_path: Path) -> None:
-    """Start bliker-daemon detached if the IPC socket is not reachable."""
-    daemon_bin = Path(__file__).resolve().parent.parent / "bin" / "bliker-daemon"
+    """Start blinker-daemon detached if the IPC socket is not reachable."""
+    daemon_bin = Path(__file__).resolve().parent.parent / "bin" / "blinker-daemon"
     subprocess.Popen(
         [str(daemon_bin)],
         stdin=subprocess.DEVNULL,
@@ -37,7 +37,7 @@ def _ensure_daemon_running(sock_path: Path) -> None:
 
 
 def send_command(command: str, timeout: float = 2.0) -> str:
-    """Send a single IPC command to the running BlikerAI daemon."""
+    """Send a single IPC command to the running blinkerAI daemon."""
     sock_path = Config.load().socket_path
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
@@ -59,13 +59,13 @@ def send_command(command: str, timeout: float = 2.0) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     if not args or args[0] not in ("toggle", "capture", "popup", "status", "quit"):
-        print("Usage: bliker-ctl <toggle|capture|popup|status|quit>", file=sys.stderr)
+        print("Usage: blinker-ctl <toggle|capture|popup|status|quit>", file=sys.stderr)
         return 2
 
     try:
         reply = send_command(args[0])
     except OSError as exc:
-        print(f"bliker-daemon is not running: {exc}", file=sys.stderr)
+        print(f"blinker-daemon is not running: {exc}", file=sys.stderr)
         return 1
 
     print(reply)

@@ -1,4 +1,4 @@
-"""GTK4 + gtk4-layer-shell click-through overlay for BlikerAI."""
+"""GTK4 + gtk4-layer-shell click-through overlay for blinkerAI."""
 
 from __future__ import annotations
 
@@ -15,55 +15,55 @@ try:
 except ImportError:  # pragma: no cover
     cairo = None
 
-from blikerai.state import BlikerState, IndicatorMode
+from blinkerai.state import BlinkerState, IndicatorMode
 
 OVERLAY_CSS = """
-window.bliker-transparent {
+window.blinker-transparent {
     background-color: transparent;
 }
-.bliker-dot {
+.blinker-dot {
     min-width: 8px;
     min-height: 8px;
     border-radius: 999px;
 }
-.bliker-dot-armed {
+.blinker-dot-armed {
     background-color: rgba(34, 197, 94, 0.92);
 }
-.bliker-dot-disarmed {
+.blinker-dot-disarmed {
     background-color: rgba(239, 68, 68, 0.92);
 }
-.bliker-dot-error {
+.blinker-dot-error {
     background-color: rgba(249, 115, 22, 0.92);
 }
-@keyframes bliker-pulse {
+@keyframes blinker-pulse {
     0%   { opacity: 0.25; }
     50%  { opacity: 0.95; }
     100% { opacity: 0.25; }
 }
-.bliker-dot-loading {
+.blinker-dot-loading {
     background-color: rgba(255, 255, 255, 0.9);
-    animation: bliker-pulse 1.1s ease-in-out infinite;
+    animation: blinker-pulse 1.1s ease-in-out infinite;
 }
-.bliker-square {
+.blinker-square {
     min-width: 9px;
     min-height: 9px;
     border-radius: 2px;
     background-color: rgba(255, 255, 255, 0.82);
 }
-.bliker-answer-label {
+.blinker-answer-label {
     color: rgba(255, 255, 255, 0.80);
     font-size: 12px;
     font-weight: 600;
     font-family: monospace;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
-.bliker-popup-card {
+.blinker-popup-card {
     background-color: rgba(16, 16, 20, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     padding: 8px 11px;
 }
-.bliker-popup-text {
+.blinker-popup-text {
     color: rgba(255, 255, 255, 0.92);
     font-size: 12px;
     font-family: sans-serif;
@@ -87,7 +87,7 @@ def _configure_layer_window(
     margin_right: int,
 ) -> None:
     """Configure a GTK4 window as a bottom-right Wayland overlay."""
-    window.add_css_class("bliker-transparent")
+    window.add_css_class("blinker-transparent")
     window.set_decorated(False)
     window.set_resizable(False)
     window.set_focusable(False)
@@ -112,18 +112,18 @@ class OverlayUI:
         self._install_css()
 
         self._indicator_win = Gtk.ApplicationWindow(application=app)
-        _configure_layer_window(self._indicator_win, "blikerai-indicator", margin_bottom=10, margin_right=10)
+        _configure_layer_window(self._indicator_win, "blinkerai-indicator", margin_bottom=10, margin_right=10)
         self._indicator_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         self._indicator_box.set_halign(Gtk.Align.END)
         self._indicator_box.set_valign(Gtk.Align.END)
         self._indicator_win.set_child(self._indicator_box)
 
         self._popup_win = Gtk.ApplicationWindow(application=app)
-        _configure_layer_window(self._popup_win, "blikerai-popup", margin_bottom=26, margin_right=10)
+        _configure_layer_window(self._popup_win, "blinkerai-popup", margin_bottom=26, margin_right=10)
         self._popup_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._popup_card.add_css_class("bliker-popup-card")
+        self._popup_card.add_css_class("blinker-popup-card")
         self._popup_label = Gtk.Label()
-        self._popup_label.add_css_class("bliker-popup-text")
+        self._popup_label.add_css_class("blinker-popup-text")
         self._popup_label.set_wrap(True)
         self._popup_label.set_max_width_chars(46)
         self._popup_label.set_xalign(0.0)
@@ -167,8 +167,8 @@ class OverlayUI:
 
         self._hide_timer_id = GLib.timeout_add(ms, _cb)
 
-    def render(self, state: BlikerState, flash_sec: float, answer_sec: float, error_sec: float, on_timeout) -> None:
-        """Render the current BlikerState onto the Wayland overlay windows."""
+    def render(self, state: BlinkerState, flash_sec: float, answer_sec: float, error_sec: float, on_timeout) -> None:
+        """Render the current BlinkerState onto the Wayland overlay windows."""
         self._cancel_timer()
         self._clear_indicator_children()
 
@@ -176,31 +176,31 @@ class OverlayUI:
         if mode == IndicatorMode.HIDDEN:
             self._indicator_win.set_visible(False)
         elif mode == IndicatorMode.FLASH_ARMED:
-            self._add_dot("bliker-dot-armed")
+            self._add_dot("blinker-dot-armed")
             self._indicator_win.set_visible(True)
             self._schedule_hide(flash_sec, on_timeout)
         elif mode == IndicatorMode.FLASH_DISARMED:
-            self._add_dot("bliker-dot-disarmed")
+            self._add_dot("blinker-dot-disarmed")
             self._indicator_win.set_visible(True)
             self._schedule_hide(flash_sec, on_timeout)
         elif mode == IndicatorMode.ERROR:
-            self._add_dot("bliker-dot-error")
+            self._add_dot("blinker-dot-error")
             self._indicator_win.set_visible(True)
             self._schedule_hide(error_sec, on_timeout)
         elif mode == IndicatorMode.LOADING:
-            self._add_dot("bliker-dot-loading")
+            self._add_dot("blinker-dot-loading")
             self._indicator_win.set_visible(True)
         elif mode == IndicatorMode.ANSWER_LABELS:
             for item in state.answers:
                 lbl = Gtk.Label(label=item)
-                lbl.add_css_class("bliker-answer-label")
+                lbl.add_css_class("blinker-answer-label")
                 lbl.set_halign(Gtk.Align.END)
                 self._indicator_box.append(lbl)
             self._indicator_win.set_visible(True)
             self._schedule_hide(answer_sec, on_timeout)
         elif mode == IndicatorMode.ANSWER_TEXT:
             sq = Gtk.Box()
-            sq.add_css_class("bliker-square")
+            sq.add_css_class("blinker-square")
             self._indicator_box.append(sq)
             self._indicator_win.set_visible(True)
             if not state.popup_open:
@@ -217,6 +217,6 @@ class OverlayUI:
 
     def _add_dot(self, style_class: str) -> None:
         dot = Gtk.Box()
-        dot.add_css_class("bliker-dot")
+        dot.add_css_class("blinker-dot")
         dot.add_css_class(style_class)
         self._indicator_box.append(dot)

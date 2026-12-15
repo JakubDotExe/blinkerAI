@@ -1,10 +1,10 @@
-"""Unit tests for BlikerState transitions and popup gating."""
+"""Unit tests for BlinkerState transitions and popup gating."""
 
-from blikerai.state import BlikerState, IndicatorMode
+from blinkerai.state import BlinkerState, IndicatorMode
 
 
 def test_toggle_armed_transitions_and_resets_popup() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     assert not st.armed
     assert st.mode == IndicatorMode.HIDDEN
 
@@ -27,13 +27,13 @@ def test_toggle_armed_transitions_and_resets_popup() -> None:
 
 
 def test_capture_and_popup_ignored_when_disarmed() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     assert st.start_capture() is None
     assert st.toggle_popup() is None
 
 
 def test_recall_last_answers_after_timeout() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     st.toggle_armed()
     req_id = st.start_capture()
     assert req_id is not None
@@ -57,7 +57,7 @@ def test_recall_last_answers_after_timeout() -> None:
 
 
 def test_recall_written_popup_after_timeout() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     st.toggle_armed()
     req_id = st.start_capture()
     assert req_id is not None
@@ -73,7 +73,7 @@ def test_recall_written_popup_after_timeout() -> None:
 
 
 def test_stale_request_is_ignored() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     st.toggle_armed()
     req1 = st.start_capture()
     req2 = st.start_capture()
@@ -88,7 +88,7 @@ def test_stale_request_is_ignored() -> None:
 
 
 def test_error_state_on_current_request() -> None:
-    st = BlikerState()
+    st = BlinkerState()
     st.toggle_armed()
     req1 = st.start_capture()
     assert req1 is not None

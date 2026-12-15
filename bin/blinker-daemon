@@ -6,4 +6,4 @@ if [ -f /lib64/libgtk4-layer-shell.so.0 ]; then
 elif [ -f /usr/lib/libgtk4-layer-shell.so.0 ]; then
     export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
 fi
-PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m blikerai.daemon "$@"
+PYTHONPATH="${ROOT_DIR}${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m blinkerai.daemon "$@"
