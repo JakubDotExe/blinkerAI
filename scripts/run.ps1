@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Ephemeral zero-install launcher for blinkerAI on Windows 10/11.
 .DESCRIPTION
@@ -427,7 +427,7 @@ namespace BlinkerAI
             "     - For a single-choice question, its entry is its label (e.g. \"A\").\n" +
             "     - For a multiple-choice question, concatenate its correct letters into one string (e.g. \"BCF\", or \"1,3\" if numeric).\n" +
             "     - Example for 3 questions: \"answers\": [\"A\", \"BCF\", \"B\"].\n" +
-            "   - If a written question appears among choice questions, put \"□\" in \"answers\" at its position and put its ultra-short Slovak answer in \"text\".\n" +
+            "   - If a written question appears among choice questions, put \"\u25a1\" in \"answers\" at its position and put its ultra-short Slovak answer in \"text\".\n" +
             "   - If ALL questions on screen are written questions: set \"type\": \"text\", \"answers\": [], and list the ultra-short Slovak answers line-by-line in \"text\".\n\n" +
             "3. If NO quiz, test, or question is visible on the screen:\n" +
             "   - Set \"type\" to \"none\", \"answers\" to [], and \"text\" to \"\".";
@@ -869,7 +869,45 @@ namespace BlinkerAI
 '@
 
 if (-not ("BlinkerAI.BlinkerApp" -as [type])) {
-    Add-Type -TypeDefinition $csharpCode -ReferencedAssemblies @("System.Windows.Forms", "System.Drawing")
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+
+    if ($PSVersionTable.PSEdition -eq "Core") {
+        $seedTypes = @(
+            [System.Windows.Forms.Form],
+            [System.Windows.Forms.ApplicationContext],
+            [System.Windows.Forms.NativeWindow],
+            [System.Drawing.Bitmap],
+            [System.Drawing.Graphics],
+            [System.Drawing.Color],
+            [System.Net.HttpWebRequest],
+            [System.ComponentModel.Component],
+            [System.Runtime.InteropServices.DllImportAttribute],
+            [System.Threading.ThreadPool]
+        )
+        $refs = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        foreach ($t in $seedTypes) {
+            $asm = $t.Assembly
+            if ($asm -and -not $asm.IsDynamic -and $asm.Location) {
+                [void]$refs.Add($asm.Location)
+                foreach ($refName in $asm.GetReferencedAssemblies()) {
+                    try {
+                        $loaded = [System.Reflection.Assembly]::Load($refName)
+                        if ($loaded -and -not $loaded.IsDynamic -and $loaded.Location) {
+                            [void]$refs.Add($loaded.Location)
+                        }
+                    } catch { }
+                }
+            }
+        }
+        Add-Type -TypeDefinition $csharpCode -ReferencedAssemblies ([string[]]$refs)
+    } else {
+        Add-Type -TypeDefinition $csharpCode -ReferencedAssemblies @(
+            "System.Windows.Forms",
+            "System.Drawing",
+            "System"
+        )
+    }
 }
 
 Write-Host "blinkerAI (Windows ephemeral RAM mode) active:"
