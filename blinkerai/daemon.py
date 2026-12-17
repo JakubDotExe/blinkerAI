@@ -17,7 +17,7 @@ from blinkerai.ai import AIError, query_deepseek
 from blinkerai.capture import CaptureError, capture_screen_base64
 from blinkerai.config import Config
 from blinkerai.overlay import OverlayUI
-from blinkerai.state import BlinkerState
+from blinkerai.state import BlinkerState, IndicatorMode
 
 
 class BlinkerDaemon:
@@ -39,6 +39,10 @@ class BlinkerDaemon:
         self.app.hold()
         self.ui = OverlayUI(app)
         self._start_ipc_server()
+        if self.config.start_armed:
+            self.state.armed = True
+            self.state.mode = IndicatorMode.FLASH_ARMED
+            self._refresh_ui()
 
     def _refresh_ui(self) -> None:
         if self.ui is None:

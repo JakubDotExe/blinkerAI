@@ -49,6 +49,7 @@ class Config:
     answer_timeout_sec: float = 10.0
     flash_timeout_sec: float = 1.5
     error_timeout_sec: float = 2.0
+    start_armed: bool = False
 
     @classmethod
     def load(cls, env_path: Path | None = None) -> Config:
@@ -63,9 +64,11 @@ class Config:
             return os.environ.get(name) or file_vals.get(name) or default
 
         sock_override = get("BLINKERAI_SOCKET")
+        start_armed = get("BLINKERAI_START_ARMED").strip().lower() in ("1", "true", "yes", "on")
         return cls(
             api_key=get("DEEPSEEK_API_KEY"),
             model=get("BLINKERAI_MODEL", DEFAULT_MODEL),
             base_url=get("BLINKERAI_BASE_URL", DEFAULT_BASE_URL).rstrip("/"),
             socket_path=Path(sock_override) if sock_override else default_socket_path(),
+            start_armed=start_armed,
         )

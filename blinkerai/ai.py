@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import json
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 
-import httpx
+try:
+    import httpx
+except ImportError:  # pragma: no cover
+    httpx = None
 
 SYSTEM_PROMPT = """You are a silent, ultra-concise quiz and question solver analyzing a screenshot.
 Detect ALL visible quiz questions on the screen, ordered top-to-bottom, then left-to-right.
@@ -110,8 +115,14 @@ def parse_ai_response(raw_content: str) -> QuizAnswer:
     return QuizAnswer(kind=kind, answers=answers, text=text)
 
 
-def query_deepseek(image_b64: str, api_key: str, model: str, base_url: str) -> QuizAnswer:
-    """Send a base64 JPEG screenshot to DeepSeek Vision API and return a QuizAnswer."""
+def query_deepseek(
+    image_b64: str,
+    api_key: str,
+    model: str,
+    base_url: str,
+    mime_type: str = "image/jpeg",
+) -> QuizAnswer:
+    """Send a base64 image screenshot to DeepSeek Vision API and return a QuizAnswer."""
     if not api_key:
         raise AIError("DEEPSEEK_API_KEY is not configured")
 
@@ -129,7 +140,7 @@ def query_deepseek(image_b64: str, api_key: str, model: str, base_url: str) -> Q
                     {"type": "text", "text": "Solve the quiz or question shown in this screenshot."},
                     {
                         "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"},
+                        "image_url": {"url": f"data:{mime_type};base64,{image_b64}"},
                     },
                 ],
             },
@@ -140,19 +151,44 @@ def query_deepseek(image_b64: str, api_key: str, model: str, base_url: str) -> Q
         "Content-Type": "application/json",
     }
 
-    try:
-        with httpx.Client(timeout=30.0) as client:
-            resp = client.post(url, json=payload, headers=headers)
-    except httpx.HTTPError as exc:
-        raise AIError(f"DeepSeek request failed: {exc}") from exc
+    if httpx is not None:
+        try:
+            with httpx.Client(timeout=30.0) as client:
+                resp = client.post(url, json=payload, headers=headers)
+        except httpx.HTTPError as exc:
+            raise AIError(f"DeepSeek request failed: {exc}") from exc
 
-    if resp.status_code >= 400:
-        raise AIError(f"DeepSeek API error {resp.status_code}: {resp.text[:200]}")
+        if resp.status_code >= 400:
+            raise AIError(f"DeepSeek API error {resp.status_code}: {resp.text[:200]}")
+
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise AIError(f"Unexpected DeepSeek response structure: {exc}") from exc
+    else:
+        raw_req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={**headers, "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(raw_req, timeout=30.0) as resp:
+                raw_body = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="replace")[:200]
+            raise AIError(f"DeepSeek API error {exc.code}: {err_body}") from exc
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
+            raise AIError(f"DeepSeek request failed: {exc}") from exc
+
+        try:
+            body = json.loads(raw_body)
+        except ValueError as exc:
+            raise AIError(f"Unexpected DeepSeek response structure: {exc}") from exc
 
     try:
-        body = resp.json()
         content = body["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
+    except (KeyError, IndexError, TypeError) as exc:
         raise AIError(f"Unexpected DeepSeek response structure: {exc}") from exc
 
     return parse_ai_response(content)
