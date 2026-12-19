@@ -48,7 +48,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace BlinkerAI_v4
+namespace BlinkerAI_v5
 {
     internal static class Native
     {
@@ -454,8 +454,9 @@ namespace BlinkerAI_v4
             "     - For a multiple-choice question, concatenate its correct letters into one string (e.g. \"BCF\", or \"1,3\" if numeric).\n" +
             "     - Example for 3 questions: \"answers\": [\"A\", \"BCF\", \"B\"].\n" +
             "   - If a written question appears among choice questions, put \"\u25a1\" in \"answers\" at its position and put its ultra-short Slovak answer in \"text\".\n" +
-            "   - If ALL questions on screen are written questions: set \"type\": \"text\", \"answers\": [], and list the ultra-short Slovak answers line-by-line in \"text\".\n\n" +
-            "3. If NO quiz, test, or question is visible on the screen:\n" +
+            "   - If ALL questions on screen are written questions: set \"type\": \"text\", \"answers\": [], and list the ultra-short Slovak answers line-by-line in \"text\".\n" +
+            "   - If any question on screen is unreadable, cut off, or cannot be answered reliably, SKIP it completely (omit it from \"answers\" and \"text\") and still answer all remaining answerable questions.\n\n" +
+            "3. If NO quiz, test, or answerable question is visible on the screen:\n" +
             "   - Set \"type\" to \"none\", \"answers\" to [], and \"text\" to \"\".";
 
         private static readonly Color ChromaKey = Color.FromArgb(1, 2, 3);
@@ -971,7 +972,7 @@ namespace BlinkerAI_v4
 }
 '@
 
-if (-not ("BlinkerAI_v4.BlinkerApp" -as [type])) {
+if (-not ("BlinkerAI_v5.BlinkerApp" -as [type])) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
 
@@ -1021,7 +1022,7 @@ Write-Host "  Alt + Shift + Q  -> Quit & wipe trace"
 Write-Host "  (or close terminal / press Ctrl+C)"
 
 try {
-    [BlinkerAI_v4.BlinkerApp]::Run($apiKey, $model, $baseUrl)
+    [BlinkerAI_v5.BlinkerApp]::Run($apiKey, $model, $baseUrl)
 } finally {
     $apiKey = $null
     [GC]::Collect()

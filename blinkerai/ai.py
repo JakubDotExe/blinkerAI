@@ -34,8 +34,9 @@ Rules:
      - Example for 3 questions: "answers": ["A", "BCF", "B"].
    - If a written question appears among choice questions, put "□" in "answers" at its position and put its ultra-short Slovak answer in "text".
    - If ALL questions on screen are written questions: set "type": "text", "answers": [], and list the ultra-short Slovak answers line-by-line in "text".
+   - If any question on screen is unreadable, cut off, or cannot be answered reliably, SKIP it completely (omit it from "answers" and "text") and still answer all remaining answerable questions.
 
-3. If NO quiz, test, or question is visible on the screen:
+3. If NO quiz, test, or answerable question is visible on the screen:
    - Set "type" to "none", "answers" to [], and "text" to "".
 """
 
