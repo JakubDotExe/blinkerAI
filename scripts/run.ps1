@@ -31,6 +31,7 @@ if ([string]::IsNullOrWhiteSpace($apiKey)) {
     Write-Error "blinkerAI: empty API key, aborting."
     return
 }
+$apiKey = $apiKey.Trim()
 
 $model = if ([string]::IsNullOrWhiteSpace($env:BLINKERAI_MODEL)) { "deepseek-flash" } else { $env:BLINKERAI_MODEL }
 $baseUrl = if ([string]::IsNullOrWhiteSpace($env:BLINKERAI_BASE_URL)) { "https://api.deepseek.com" } else { $env:BLINKERAI_BASE_URL.TrimEnd('/') }
@@ -48,7 +49,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace BlinkerAI_v5
+namespace BlinkerAI_v6
 {
     internal static class Native
     {
@@ -759,8 +760,25 @@ namespace BlinkerAI_v5
                     if (_state.ApplyAnswer(reqId, ans)) Render();
                 }));
             }
-            catch
+            catch (Exception ex)
             {
+                string detail = ex.Message;
+                var wex = ex as WebException;
+                if (wex != null && wex.Response != null)
+                {
+                    try
+                    {
+                        using (var errResp = (HttpWebResponse)wex.Response)
+                        using (var sr = new StreamReader(errResp.GetResponseStream(), Encoding.UTF8))
+                        {
+                            string body = sr.ReadToEnd();
+                            if (body.Length > 240) body = body.Substring(0, 240);
+                            detail = "HTTP " + (int)errResp.StatusCode + ": " + body;
+                        }
+                    }
+                    catch { }
+                }
+                Console.WriteLine("  [!] Error: " + detail);
                 try
                 {
                     _indForm.BeginInvoke((Action)(() =>
@@ -972,7 +990,7 @@ namespace BlinkerAI_v5
 }
 '@
 
-if (-not ("BlinkerAI_v5.BlinkerApp" -as [type])) {
+if (-not ("BlinkerAI_v6.BlinkerApp" -as [type])) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
 
@@ -1022,7 +1040,7 @@ Write-Host "  Alt + Shift + Q  -> Quit & wipe trace"
 Write-Host "  (or close terminal / press Ctrl+C)"
 
 try {
-    [BlinkerAI_v5.BlinkerApp]::Run($apiKey, $model, $baseUrl)
+    [BlinkerAI_v6.BlinkerApp]::Run($apiKey, $model, $baseUrl)
 } finally {
     $apiKey = $null
     [GC]::Collect()
