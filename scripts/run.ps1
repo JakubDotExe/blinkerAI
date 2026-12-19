@@ -66,6 +66,16 @@ namespace BlinkerAI
         public const uint WDA_MONITOR = 0x00000001;
         public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
 
+        public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        public const uint SWP_NOSIZE = 0x0001;
+        public const uint SWP_NOMOVE = 0x0002;
+        public const uint SWP_NOACTIVATE = 0x0010;
+        public const uint SWP_SHOWWINDOW = 0x0040;
+
+        private const int STD_INPUT_HANDLE = -10;
+        private const uint ENABLE_QUICK_EDIT_MODE = 0x0040;
+        private const uint ENABLE_EXTENDED_FLAGS = 0x0080;
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 
@@ -75,8 +85,42 @@ namespace BlinkerAI
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
         [DllImport("user32.dll")]
         public static extern bool SetProcessDPIAware();
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int nStdHandle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+
+        public static void DisableConsoleQuickEdit()
+        {
+            try
+            {
+                IntPtr h = GetStdHandle(STD_INPUT_HANDLE);
+                uint mode;
+                if (h != IntPtr.Zero && GetConsoleMode(h, out mode))
+                {
+                    mode &= ~ENABLE_QUICK_EDIT_MODE;
+                    mode |= ENABLE_EXTENDED_FLAGS;
+                    SetConsoleMode(h, mode);
+                }
+            }
+            catch { }
+        }
+
+        public static void BringToTopMost(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
 
         public static void ExcludeFromCapture(IntPtr hwnd)
         {
@@ -463,7 +507,7 @@ namespace BlinkerAI
                 Size = new Size(16, 16)
             };
             _indForm.Paint += OnIndicatorPaint;
-            _indForm.CreateControl();
+            IntPtr _hInd = _indForm.Handle;
 
             _popupForm = new ClickThroughForm
             {
@@ -486,7 +530,7 @@ namespace BlinkerAI
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
             };
             _popupForm.Controls.Add(_popupLabel);
-            _popupForm.CreateControl();
+            IntPtr _hPop = _popupForm.Handle;
 
             _hideTimer = new System.Windows.Forms.Timer();
             _hideTimer.Tick += (s, e) =>
@@ -504,10 +548,14 @@ namespace BlinkerAI
             };
 
             _hotkeys = new HotkeyWindow(OnHotkey);
-            Native.RegisterHotKey(_hotkeys.Handle, 1, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.P);
-            Native.RegisterHotKey(_hotkeys.Handle, 2, Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)Keys.P);
-            Native.RegisterHotKey(_hotkeys.Handle, 3, Native.MOD_ALT | Native.MOD_CONTROL | Native.MOD_NOREPEAT, (uint)Keys.P);
-            Native.RegisterHotKey(_hotkeys.Handle, 4, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q);
+            if (!Native.RegisterHotKey(_hotkeys.Handle, 1, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.P))
+                Console.WriteLine("  [!] Warning: Alt+Shift+P is already used by another app.");
+            if (!Native.RegisterHotKey(_hotkeys.Handle, 2, Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)Keys.P))
+                Console.WriteLine("  [!] Warning: Alt+P is already used by another app.");
+            if (!Native.RegisterHotKey(_hotkeys.Handle, 3, Native.MOD_ALT | Native.MOD_CONTROL | Native.MOD_NOREPEAT, (uint)Keys.P))
+                Console.WriteLine("  [!] Warning: Alt+Ctrl+P is already used by another app.");
+            if (!Native.RegisterHotKey(_hotkeys.Handle, 4, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q))
+                Console.WriteLine("  [!] Warning: Alt+Shift+Q is already used by another app.");
 
             // Start immediately armed with brief green flash
             _state.Armed = true;
@@ -594,6 +642,8 @@ namespace BlinkerAI
             req.Method = "POST";
             req.Timeout = 30000;
             req.ReadWriteTimeout = 30000;
+            req.KeepAlive = false;
+            req.ServicePoint.Expect100Continue = false;
             req.ContentType = "application/json";
             req.Headers["Authorization"] = "Bearer " + _apiKey;
 
@@ -792,6 +842,7 @@ namespace BlinkerAI
                 PositionBottomRight(_indForm, 10, 10);
                 _indForm.Show();
                 Native.ExcludeFromCapture(_indForm.Handle);
+                Native.BringToTopMost(_indForm.Handle);
                 _indForm.Invalidate();
 
                 if (_state.Mode == IndicatorMode.FlashArmed || _state.Mode == IndicatorMode.FlashDisarmed)
@@ -823,6 +874,7 @@ namespace BlinkerAI
                 PositionBottomRight(_popupForm, 10, 32);
                 _popupForm.Show();
                 Native.ExcludeFromCapture(_popupForm.Handle);
+                Native.BringToTopMost(_popupForm.Handle);
             }
             else
             {
@@ -857,6 +909,9 @@ namespace BlinkerAI
 
         public static void Run(string apiKey, string model, string baseUrl)
         {
+            ServicePointManager.DefaultConnectionLimit = 10;
+            ServicePointManager.Expect100Continue = false;
+            Native.DisableConsoleQuickEdit();
             Native.SetProcessDPIAware();
             Application.EnableVisualStyles();
             using (var ctx = new BlinkerApp(apiKey, model, baseUrl))
