@@ -48,7 +48,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace BlinkerAI
+namespace BlinkerAI_v4
 {
     internal static class Native
     {
@@ -81,6 +81,9 @@ namespace BlinkerAI
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
@@ -398,6 +401,8 @@ namespace BlinkerAI
 
     internal sealed class ClickThroughForm : Form
     {
+        public Action<int> OnHotkeyMessage;
+
         protected override bool ShowWithoutActivation { get { return true; } }
 
         protected override CreateParams CreateParams
@@ -415,38 +420,15 @@ namespace BlinkerAI
             base.OnHandleCreated(e);
             Native.ExcludeFromCapture(this.Handle);
         }
-    }
-
-    internal sealed class HotkeyWindow : NativeWindow, IDisposable
-    {
-        private readonly Action<int> _onHotkey;
-
-        public HotkeyWindow(Action<int> onHotkey)
-        {
-            _onHotkey = onHotkey;
-            CreateHandle(new CreateParams());
-        }
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == Native.WM_HOTKEY)
+            if (m.Msg == Native.WM_HOTKEY && OnHotkeyMessage != null)
             {
-                _onHotkey(m.WParam.ToInt32());
+                OnHotkeyMessage(m.WParam.ToInt32());
                 return;
             }
             base.WndProc(ref m);
-        }
-
-        public void Dispose()
-        {
-            if (Handle != IntPtr.Zero)
-            {
-                Native.UnregisterHotKey(Handle, 1);
-                Native.UnregisterHotKey(Handle, 2);
-                Native.UnregisterHotKey(Handle, 3);
-                Native.UnregisterHotKey(Handle, 4);
-                DestroyHandle();
-            }
         }
     }
 
@@ -482,13 +464,15 @@ namespace BlinkerAI
         private readonly string _model;
         private readonly string _baseUrl;
         private readonly BlinkerState _state = new BlinkerState();
-        private readonly HotkeyWindow _hotkeys;
         private readonly ClickThroughForm _indForm;
         private readonly ClickThroughForm _popupForm;
         private readonly Label _popupLabel;
         private readonly System.Windows.Forms.Timer _hideTimer;
         private readonly System.Windows.Forms.Timer _pulseTimer;
+        private readonly System.Windows.Forms.Timer _pollTimer;
         private bool _pulseHigh = true;
+        private readonly bool[] _prevDown = new bool[5];
+        private readonly int[] _lastTriggerTick = new int[5];
 
         public BlinkerApp(string apiKey, string model, string baseUrl)
         {
@@ -547,15 +531,17 @@ namespace BlinkerAI
                 _indForm.Invalidate();
             };
 
-            _hotkeys = new HotkeyWindow(OnHotkey);
-            if (!Native.RegisterHotKey(_hotkeys.Handle, 1, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.P))
-                Console.WriteLine("  [!] Warning: Alt+Shift+P is already used by another app.");
-            if (!Native.RegisterHotKey(_hotkeys.Handle, 2, Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)Keys.P))
-                Console.WriteLine("  [!] Warning: Alt+P is already used by another app.");
-            if (!Native.RegisterHotKey(_hotkeys.Handle, 3, Native.MOD_ALT | Native.MOD_CONTROL | Native.MOD_NOREPEAT, (uint)Keys.P))
-                Console.WriteLine("  [!] Warning: Alt+Ctrl+P is already used by another app.");
-            if (!Native.RegisterHotKey(_hotkeys.Handle, 4, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q))
-                Console.WriteLine("  [!] Warning: Alt+Shift+Q is already used by another app.");
+            _indForm.OnHotkeyMessage = OnHotkey;
+            IntPtr hHost = _indForm.Handle;
+            Native.RegisterHotKey(hHost, 1, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.P);
+            Native.RegisterHotKey(hHost, 2, Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)Keys.P);
+            Native.RegisterHotKey(hHost, 3, Native.MOD_ALT | Native.MOD_CONTROL | Native.MOD_NOREPEAT, (uint)Keys.P);
+            Native.RegisterHotKey(hHost, 4, Native.MOD_ALT | Native.MOD_SHIFT | Native.MOD_NOREPEAT, (uint)Keys.Q);
+
+            // Global key-state fallback so hotkeys keep working across any focused window
+            _pollTimer = new System.Windows.Forms.Timer { Interval = 35 };
+            _pollTimer.Tick += OnPollHotkeys;
+            _pollTimer.Start();
 
             // Start immediately armed with brief green flash
             _state.Armed = true;
@@ -563,8 +549,42 @@ namespace BlinkerAI
             Render();
         }
 
+        private static bool IsKeyDown(Keys k)
+        {
+            return (Native.GetAsyncKeyState((int)k) & 0x8000) != 0;
+        }
+
+        private void OnPollHotkeys(object sender, EventArgs e)
+        {
+            bool alt = IsKeyDown(Keys.Menu);
+            bool shift = IsKeyDown(Keys.ShiftKey);
+            bool ctrl = IsKeyDown(Keys.ControlKey);
+            bool p = IsKeyDown(Keys.P);
+            bool q = IsKeyDown(Keys.Q);
+
+            bool[] cur = new bool[5];
+            cur[1] = alt && shift && !ctrl && p;
+            cur[2] = alt && !shift && !ctrl && p;
+            cur[3] = alt && ctrl && !shift && p;
+            cur[4] = alt && shift && !ctrl && q;
+
+            for (int id = 1; id <= 4; id++)
+            {
+                bool edge = cur[id] && !_prevDown[id];
+                _prevDown[id] = cur[id];
+                if (edge)
+                {
+                    OnHotkey(id);
+                }
+            }
+        }
+
         private void OnHotkey(int id)
         {
+            if (id < 1 || id > 4) return;
+            int now = Environment.TickCount;
+            if (unchecked(now - _lastTriggerTick[id]) < 280) return;
+            _lastTriggerTick[id] = now;
             if (id == 4)
             {
                 ExitThread();
@@ -890,7 +910,18 @@ namespace BlinkerAI
             _disposed = true;
             try { _hideTimer.Stop(); _hideTimer.Dispose(); } catch { }
             try { _pulseTimer.Stop(); _pulseTimer.Dispose(); } catch { }
-            try { _hotkeys.Dispose(); } catch { }
+            try { _pollTimer.Stop(); _pollTimer.Dispose(); } catch { }
+            try
+            {
+                if (_indForm != null && !_indForm.IsDisposed && _indForm.IsHandleCreated)
+                {
+                    Native.UnregisterHotKey(_indForm.Handle, 1);
+                    Native.UnregisterHotKey(_indForm.Handle, 2);
+                    Native.UnregisterHotKey(_indForm.Handle, 3);
+                    Native.UnregisterHotKey(_indForm.Handle, 4);
+                }
+            }
+            catch { }
             try { _indForm.Dispose(); } catch { }
             try { _popupForm.Dispose(); } catch { }
         }
@@ -912,18 +943,35 @@ namespace BlinkerAI
             ServicePointManager.DefaultConnectionLimit = 10;
             ServicePointManager.Expect100Continue = false;
             Native.DisableConsoleQuickEdit();
-            Native.SetProcessDPIAware();
-            Application.EnableVisualStyles();
-            using (var ctx = new BlinkerApp(apiKey, model, baseUrl))
+
+            Exception threadEx = null;
+            var staThread = new Thread(() =>
             {
-                Application.Run(ctx);
-            }
+                try
+                {
+                    Native.SetProcessDPIAware();
+                    Application.EnableVisualStyles();
+                    using (var ctx = new BlinkerApp(apiKey, model, baseUrl))
+                    {
+                        Application.Run(ctx);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    threadEx = ex;
+                }
+            });
+            staThread.SetApartmentState(ApartmentState.STA);
+            staThread.IsBackground = false;
+            staThread.Start();
+            staThread.Join();
+            if (threadEx != null) throw threadEx;
         }
     }
 }
 '@
 
-if (-not ("BlinkerAI.BlinkerApp" -as [type])) {
+if (-not ("BlinkerAI_v4.BlinkerApp" -as [type])) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
 
@@ -973,7 +1021,7 @@ Write-Host "  Alt + Shift + Q  -> Quit & wipe trace"
 Write-Host "  (or close terminal / press Ctrl+C)"
 
 try {
-    [BlinkerAI.BlinkerApp]::Run($apiKey, $model, $baseUrl)
+    [BlinkerAI_v4.BlinkerApp]::Run($apiKey, $model, $baseUrl)
 } finally {
     $apiKey = $null
     [GC]::Collect()
